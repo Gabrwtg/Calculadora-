@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora de Jornada</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      max-width: 450px;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    input[type="time"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px;
+      width: 100%;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .resultado {
+      margin-top: 20px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #333;
+    }
+    .progress-container {
+      margin-top: 20px;
+      background: #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 25px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: #28a745;
+      text-align: center;
+      color: white;
+      font-size: 14px;
+      line-height: 25px;
+      transition: width 0.5s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Calculadora de Jornada (8h48)</h2>
+
+    <label for="entrada">Horário de Entrada:</label>
+    <input type="time" id="entrada">
+
+    <label for="saidaAlmoco">Saída para Almoço:</label>
+    <input type="time" id="saidaAlmoco">
+
+    <label for="retornoAlmoco">Retorno do Almoço:</label>
+    <input type="time" id="retornoAlmoco">
+
+    <label for="saidaReal">Horário de Saída (opcional):</label>
+    <input type="time" id="saidaReal">
+
+    <label for="momentoAtual">Momento Atual:</label>
+    <input type="time" id="momentoAtual" readonly>
+
+    <button onclick="calcularSaida()">Calcular Jornada</button>
+
+    <div class="resultado" id="resultado"></div>
+    <div class="resultado" id="jornadaParcial"></div>
+
+    <div class="progress-container">
+      <div class="progress-bar" id="progressBar">0%</div>
+    </div>
+  </div>
+
+  <script>
+    function toMinutes(time) {
+      const [h, m] = time.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function toTimeString(totalMinutes) {
+      const horas = Math.floor(totalMinutes / 60);
+      const minutos = totalMinutes % 60;
+      return `${String(horas).padStart(2, "0")}:${String(minutos).padStart(2, "0")}`;
+    }
+
+    function calcularSaida() {
+      const entrada = document.getElementById("entrada").value;
+      const saidaAlmoco = document.getElementById("saidaAlmoco").value;
+      const retornoAlmoco = document.getElementById("retornoAlmoco").value;
+      const saidaReal = document.getElementById("saidaReal").value;
+
+      if (!entrada || !saidaAlmoco || !retornoAlmoco) {
+        document.getElementById("resultado").innerText = "⚠️ Preencha todos os horários obrigatórios.";
+        return;
+      }
+
+      const entradaMin = toMinutes(entrada);
+      const saidaAlmocoMin = toMinutes(saidaAlmoco);
+      const retornoAlmocoMin = toMinutes(retornoAlmoco);
+      const jornada = 8 * 60 + 48; // 8h48 em minutos
+
+      const periodoAntesAlmoco = saidaAlmocoMin - entradaMin;
+      const restante = jornada - periodoAntesAlmoco;
+      const horarioSaidaPrevisto = retornoAlmocoMin + restante;
+      const saidaPrevista = toTimeString(horarioSaidaPrevisto);
+
+      let resultadoTexto = `⏰ Saída prevista: ${saidaPrevista}`;
+
+      if (saidaReal) {
+        const saidaRealMin = toMinutes(saidaReal);
+        const trabalhado = (saidaAlmocoMin - entradaMin) + (saidaRealMin - retornoAlmocoMin);
+        resultadoTexto += `\n📊 Horas trabalhadas: ${toTimeString(trabalhado)}`;
+
+        if (saidaRealMin > horarioSaidaPrevisto) {
+          resultadoTexto += `\n✅ Hora extra: ${toTimeString(saidaRealMin - horarioSaidaPrevisto)}`;
+        } else if (saidaRealMin < horarioSaidaPrevisto) {
+          resultadoTexto += `\n⚠️ Saída antecipada: ${toTimeString(horarioSaidaPrevisto - saidaRealMin)}`;
+        }
+      }
+
+      document.getElementById("resultado").innerText = resultadoTexto;
+    }
+
+    function atualizarMomentoAtual() {
+      const agora = new Date();
+      const horas = String(agora.getHours()).padStart(2, "0");
+      const minutos = String(agora.getMinutes()).padStart(2, "0");
+      document.getElementById("momentoAtual").value = `${horas}:${minutos}`;
+
+      const entrada = document.getElementById("entrada").value;
+      const saidaAlmoco = document.getElementById("saidaAlmoco").value;
+      const retornoAlmoco = document.getElementById("retornoAlmoco").value;
+
+      if (!entrada) return;
+
+      const entradaMin = toMinutes(entrada);
+      const momentoAtualMin = toMinutes(`${horas}:${minutos}`);
+      const jornada = 8 * 60 + 48;
+      let trabalhado = 0;
+
+      if (saidaAlmoco && retornoAlmoco) {
+        const saidaAlmocoMin = toMinutes(saidaAlmoco);
+        const retornoAlmocoMin = toMinutes(retornoAlmoco);
+
+        if (momentoAtualMin <= saidaAlmocoMin) {
+          trabalhado = momentoAtualMin - entradaMin;
+        } else if (momentoAtualMin > saidaAlmocoMin && momentoAtualMin <= retornoAlmocoMin) {
+          trabalhado = saidaAlmocoMin - entradaMin;
+        } else {
+          trabalhado = (saidaAlmocoMin - entradaMin) + (momentoAtualMin - retornoAlmocoMin);
+        }
+      } else {
+        trabalhado = momentoAtualMin - entradaMin;
+      }
+
+      if (trabalhado < 0) trabalhado = 0;
+      document.getElementById("jornadaParcial").innerText = `⏳ Jornada parcial até agora: ${toTimeString(trabalhado)}`;
+
+      // Atualizar barra de progresso
+      let progresso = (trabalhado / jornada) * 100;
+      if (progresso > 100) progresso = 100;
+
+      const progressBar = document.getElementById("progressBar");
+      progressBar.style.width = progresso + "%";
+      progressBar.innerText = Math.floor(progresso) + "%";
+    }
+
+    setInterval(atualizarMomentoAtual, 60000);
+    atualizarMomentoAtual();
+  </script>
+</body>
+</html>
